@@ -2,10 +2,12 @@
 
 Django REST Framework backend for **Ecomarket**, Nepal's first verified eco-friendly marketplace. This API powers product listings, user authentication, order management, real-time chat, payment integration, and a green points reward system.
 
+
 **Live API:** https://ecomarket-backend-qlac.onrender.com  
 **Frontend:** https://front-end-fyp-eco-market.vercel.app
 
 ---
+
 
 ## Tech Stack
 
@@ -22,6 +24,7 @@ Django REST Framework backend for **Ecomarket**, Nepal's first verified eco-frie
 ---
 
 ## Features
+
 
 - **User System** — Customer and Seller roles, email verification, Google OAuth, JWT authentication
 - **Seller Onboarding** — Document upload, admin verification workflow
@@ -138,6 +141,7 @@ source env/bin/activate  # Mac/Linux
 env\Scripts\activate     # Windows
 ```
 
+
 **3. Install dependencies**
 ```bash
 pip install -r requirements.txt
@@ -175,6 +179,7 @@ python manage.py runserver
 ```
 
 API available at `http://127.0.0.1:8000`
+
 
 ---
 

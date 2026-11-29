@@ -27,7 +27,17 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 SECRET_KEY = config('SECRET_KEY', default='django-insecure-m+(-km07z%iqszy$5j_(zb&7dglc&$df@_a2bm82dzq%n!5zeg')
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = config('DEBUG', default=True, cast=bool)
+# Off unless DEBUG=True is set (your local .env sets it; leave it unset when hosting)
+DEBUG = config('DEBUG', default=False, cast=bool)
+
+if not DEBUG:
+    from django.core.exceptions import ImproperlyConfigured
+    if SECRET_KEY.startswith('django-insecure-'):
+        raise ImproperlyConfigured("Set a real SECRET_KEY environment variable when DEBUG is off.")
+    # Hosts like Render terminate HTTPS at a proxy; trust its header so request.scheme is https
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
 
 ALLOWED_HOSTS = config('ALLOWED_HOSTS', default='localhost,127.0.0.1', cast=Csv())
 
@@ -68,14 +78,17 @@ MIDDLEWARE = [
 
 ROOT_URLCONF = 'Ecomarket.urls'
 
+# Address of the React frontend (used for payment redirects and links in emails)
+FRONTEND_URL = config('FRONTEND_URL', default='http://localhost:5173').rstrip('/')
+
+# Only these sites may call the API from a browser. The frontend address is always allowed.
 CORS_ALLOWED_ORIGINS = config(
     'CORS_ALLOWED_ORIGINS',
     default='http://localhost:5173,http://localhost:5174',
     cast=Csv()
 )
-
-# For development, you can also use this (less secure but more flexible):
-CORS_ALLOW_ALL_ORIGINS = True  # Only for development
+if FRONTEND_URL not in CORS_ALLOWED_ORIGINS:
+    CORS_ALLOWED_ORIGINS.append(FRONTEND_URL)
 
 CORS_ALLOW_CREDENTIALS = True
 
@@ -223,6 +236,22 @@ SIMPLE_JWT = {
 
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
+
+# Cloudinary media storage (for hosting). Turn on with USE_CLOUDINARY=True in the environment;
+# otherwise files are stored and served from local disk (MEDIA_ROOT).
+USE_CLOUDINARY = config('USE_CLOUDINARY', default=False, cast=bool)
+CLOUDINARY_CLOUD_NAME = config('CLOUDINARY_CLOUD_NAME', default='')
+if USE_CLOUDINARY and CLOUDINARY_CLOUD_NAME:
+    INSTALLED_APPS += ['cloudinary_storage', 'cloudinary']
+    CLOUDINARY_STORAGE = {
+        'CLOUD_NAME': CLOUDINARY_CLOUD_NAME,
+        'API_KEY': config('CLOUDINARY_API_KEY', default=''),
+        'API_SECRET': config('CLOUDINARY_API_SECRET', default=''),
+    }
+    STORAGES = {
+        'default': {'BACKEND': 'cloudinary_storage.storage.MediaCloudinaryStorage'},
+        'staticfiles': {'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage'},
+    }
 
 
 

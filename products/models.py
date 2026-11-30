@@ -53,7 +53,17 @@ class ProductCategory(models.Model):
     def __str__(self):
         return self.name
 
+class ProductQuerySet(models.QuerySet):
+    def with_list_data(self):
+        """Fetch seller, categories and rating count together, for product lists."""
+        return self.select_related('seller', 'eco_category', 'product_category').annotate(
+            num_ratings=models.Count('ratings', distinct=True)
+        )
+
+
 class Product(models.Model):
+    objects = ProductQuerySet.as_manager()
+
     # Keep the old CATEGORY_CHOICES for backward compatibility during migration
     CATEGORY_CHOICES = [
         ('recycled_items', 'Recycled Items'),

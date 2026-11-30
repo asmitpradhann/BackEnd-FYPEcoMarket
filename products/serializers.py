@@ -36,6 +36,8 @@ class ProductSerializer(serializers.ModelSerializer):
         return None
 
     def get_rating_count(self, obj):
+        if hasattr(obj, 'num_ratings'):  # precomputed by Product.objects.with_list_data()
+            return obj.num_ratings
         return obj.ratings.count()
     
     def get_image_url(self, obj):

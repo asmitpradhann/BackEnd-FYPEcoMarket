@@ -18,7 +18,8 @@ class ProductListCreateView(APIView):
     
     def get(self, request):
         """Get all products with optional category filtering"""
-        products = Product.objects.all().order_by('-id')  # Latest first
+        # Load related rows in the same query (avoids several queries per product)
+        products = Product.objects.with_list_data().order_by('-id')  # Latest first
         
         # Only show verified products to public (non-sellers, non-admins)
         user = request.user
@@ -173,7 +174,7 @@ class SellerProductsView(APIView):
     
     def get(self, request):
         """Get products created by the current seller"""
-        products = Product.objects.filter(seller=request.user).order_by('-created_at')
+        products = Product.objects.with_list_data().filter(seller=request.user).order_by('-created_at')
         serializer = ProductSerializer(products, many=True, context={'request': request})
         return Response(serializer.data)
 

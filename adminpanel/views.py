@@ -48,7 +48,7 @@ class AdminUsersView(APIView):
     def get(self, request):
         if not admin_only(request):
             return Response({'error': 'Admin only'}, status=403)
-        users = User.objects.all().order_by('-date_joined')
+        users = User.objects.select_related('seller_user').order_by('-date_joined')
         data = []
         for u in users:
             role = 'customer'

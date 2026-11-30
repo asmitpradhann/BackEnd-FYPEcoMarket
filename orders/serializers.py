@@ -55,7 +55,7 @@ class OrderSerializer(serializers.ModelSerializer):
         """
         request = self.context.get('request')
         if request and hasattr(request, 'user') and request.user.is_authenticated and not request.user.is_staff:
-            seller_items = obj.items.filter(product__seller=request.user)
+            seller_items = [i for i in obj.items.all() if i.product.seller_id == request.user.id]
             return float(sum(item.price * item.quantity for item in seller_items))
         # Admin or no context — return full order total
         return float(obj.total_amount)

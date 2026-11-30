@@ -125,11 +125,20 @@ def get_cart_count(request):
     except Cart.DoesNotExist:
         return Response({'count': 0})
 
+def with_order_details(orders):
+    """Load each order's customer, items and products in a few queries instead of several per order."""
+    from django.db.models import Prefetch
+    from products.models import Product
+    return orders.select_related('user').prefetch_related(
+        'items', Prefetch('items__product', queryset=Product.objects.with_list_data())
+    )
+
+
 @api_view(['GET'])
 @permission_classes([IsAuthenticated])
 def get_order_history(request):
     """Get user's order history"""
-    orders = Order.objects.filter(user=request.user).order_by('-created_at')[:10]  # Last 10 orders
+    orders = with_order_details(Order.objects.filter(user=request.user)).order_by('-created_at')[:10]  # Last 10 orders
     serializer = OrderSerializer(orders, many=True)
     return Response(serializer.data)
 
@@ -928,9 +937,9 @@ def khalti_payment_verify(request):
 def get_seller_orders(request):
     """Get all orders that contain the seller's products"""
     from django.db.models import Q
-    orders = Order.objects.filter(
+    orders = with_order_details(Order.objects.filter(
         items__product__seller=request.user
-    ).distinct().order_by('-created_at')
+    ).distinct()).order_by('-created_at')
     serializer = OrderSerializer(orders, many=True, context={'request': request})
     return Response(serializer.data)
 
